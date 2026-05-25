@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rock Paper Scissors</title>
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a14;
+            --surface: #12121f;
+            --card: #1a1a2e;
+            --accent: #00f5d4;
+            --accent2: #f72585;
+            --accent3: #7209b7;
+            --text: #e0e0f5;
+            --muted: #6b6b9a;
+            --glow: 0 0 20px rgba(0, 245, 212, 0.4);
+            --glow2: 0 0 20px rgba(247, 37, 133, 0.4);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 60% 40% at 20% 20%, rgba(114, 9, 183, 0.15) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 50% at 80% 80%, rgba(0, 245, 212, 0.08) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .wrapper {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 28px;
+            padding: 24px 16px;
+            width: 100%;
+            max-width: 560px;
+        }
+
+        /* ── Header ── */
+        header {
+            text-align: center;
+        }
+
+        header h1 {
+            font-family: 'Exo 2', sans-serif;
+            font-weight: 900;
+            font-size: clamp(2rem, 6vw, 2.8rem);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, var(--accent) 0%, #b5e2fa 50%, var(--accent2) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.1;
+        }
+
+        header p {
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 0.95rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        /* ── Instruction Bar ── */
+        .instruction {
+            background: linear-gradient(90deg, var(--accent3), #3a0ca3);
+            border-radius: 12px;
+            padding: 10px 20px;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            width: 100%;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .instruction span {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        /* ── Arena ── */
+        .arena {
+            width: 100%;
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 24px;
+            padding: 32px 24px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .arena::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(0,245,212,0.04) 0%, transparent 50%, rgba(247,37,133,0.04) 100%);
+            pointer-events: none;
+        }
+
+        .player-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            flex: 1;
+        }
+
+        .player-label {
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-weight: 700;
+        }
+
+        .avatar-ring {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            padding: 4px;
+            position: relative;
+        }
+
+        .avatar-ring.user-ring {
+            background: conic-gradient(var(--accent), #3a0ca3, var(--accent));
+            box-shadow: var(--glow);
+        }
+
+        .avatar-ring.comp-ring {
+            background: conic-gradient(var(--accent2), var(--accent3), var(--accent2));
+            box-shadow: var(--glow2);
+        }
+
+        .avatar-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: var(--surface);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .avatar-inner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .avatar-inner img[src=""] ,
+        .avatar-inner img:not([src]) {
+            display: none;
+        }
+
+        .placeholder-icon {
+            font-size: 3rem;
+            opacity: 0.25;
+        }
+
+        .player-name {
+            font-family: 'Exo 2', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: 0.05em;
+        }
+
+        .user-name { color: var(--accent); }
+        .comp-name { color: var(--accent2); }
+
+        /* VS badge */
+        .vs-badge {
+            font-family: 'Exo 2', sans-serif;
+            font-weight: 900;
+            font-size: 1.4rem;
+            color: white;
+            background: linear-gradient(135deg, var(--accent3), var(--accent2));
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 0 24px rgba(247,37,133,0.35);
+            letter-spacing: 0.02em;
+        }
+
+        /* ── Selector ── */
+        .selector {
+            width: 100%;
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 20px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .selector-title {
+            text-align: center;
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .choices {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .choice-btn {
+            flex: 1;
+            max-width: 140px;
+            padding: 14px 10px;
+            border-radius: 14px;
+            border: 2px solid transparent;
+            background: var(--surface);
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .choice-btn .emoji { font-size: 1.8rem; }
+
+        .choice-btn:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 16px rgba(0,245,212,0.2);
+            transform: translateY(-2px);
+        }
+
+        .choice-btn.selected {
+            border-color: var(--accent);
+            background: rgba(0,245,212,0.1);
+            box-shadow: 0 0 20px rgba(0,245,212,0.3);
+        }
+
+        .choice-btn.selected::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 3px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        /* ── Action Buttons ── */
+        .actions {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 14px;
+            font-family: 'Exo 2', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, var(--accent3), #3a0ca3);
+            color: white;
+            box-shadow: 0 4px 20px rgba(114,9,183,0.4);
+        }
+
+        .btn-play:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(114,9,183,0.5);
+        }
+
+        .btn-play:active { transform: translateY(0); }
+
+        .btn-result {
+            background: linear-gradient(135deg, var(--accent2), #b5179e);
+            color: white;
+            box-shadow: 0 4px 20px rgba(247,37,133,0.35);
+        }
+
+        .btn-result:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(247,37,133,0.5);
+        }
+
+        .btn-result:active { transform: translateY(0); }
+
+        .btn-reset {
+            background: var(--surface);
+            color: var(--muted);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .btn-reset:hover {
+            color: var(--text);
+            border-color: var(--muted);
+            transform: translateY(-2px);
+        }
+
+        /* ── Result Banner ── */
+        .result-banner {
+            width: 100%;
+            border-radius: 16px;
+            padding: 18px 24px;
+            text-align: center;
+            font-family: 'Exo 2', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            display: none;
+            animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .result-banner.win {
+            background: linear-gradient(135deg, rgba(0,245,212,0.15), rgba(0,245,212,0.05));
+            border: 2px solid var(--accent);
+            color: var(--accent);
+            box-shadow: var(--glow);
+        }
+
+        .result-banner.lose {
+            background: linear-gradient(135deg, rgba(247,37,133,0.15), rgba(247,37,133,0.05));
+            border: 2px solid var(--accent2);
+            color: var(--accent2);
+            box-shadow: var(--glow2);
+        }
+
+        .result-banner.draw {
+            background: linear-gradient(135deg, rgba(181,23,158,0.15), rgba(114,9,183,0.05));
+            border: 2px solid #b5179e;
+            color: #e0aaff;
+            box-shadow: 0 0 20px rgba(181,23,158,0.3);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes spin-ring {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .avatar-ring.animating {
+            animation: spin-ring 0.5s ease;
+        }
+
+        /* ── Scoreboard ── */
+        .scoreboard {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .score-card {
+            flex: 1;
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 14px;
+            padding: 14px 12px;
+            text-align: center;
+        }
+
+        .score-label {
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .score-value {
+            font-family: 'Exo 2', sans-serif;
+            font-weight: 900;
+            font-size: 2rem;
+        }
+
+        .score-card.user-score .score-value { color: var(--accent); }
+        .score-card.draw-score .score-value { color: #b5179e; }
+        .score-card.comp-score .score-value { color: var(--accent2); }
+
+        /* Hidden state */
+        .avatar-inner.empty::after {
+            content: '?';
+            font-size: 3rem;
+            opacity: 0.2;
+            font-family: 'Exo 2', sans-serif;
+            font-weight: 900;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+
+        <header>
+            <h1>Rock · Paper · Scissors</h1>
+            <p>Choose your weapon &amp; challenge the machine</p>
+        </header>
+
+        <div class="instruction">
+            Select <span>Paper</span>, <span>Rock</span>, or <span>Scissors</span> — then hit <span>Play</span> to reveal the computer's move
+        </div>
+
+        <!-- Arena -->
+        <div class="arena">
+            <div class="player-slot">
+                <div class="player-label">You</div>
+                <div class="avatar-ring user-ring" id="userRing">
+                    <div class="avatar-inner empty" id="userInner">
+                        <img id="paperimg" src="" alt="Your choice" style="display:none;">
+                    </div>
+                </div>
+                <div class="player-name user-name" id="userChoiceLabel">—</div>
+            </div>
+
+            <div class="vs-badge">VS</div>
+
+            <div class="player-slot">
+                <div class="player-label">Computer</div>
+                <div class="avatar-ring comp-ring" id="compRing">
+                    <div class="avatar-inner empty" id="compInner">
+                        <img id="compimg" src="" alt="Computer choice" style="display:none;">
+                    </div>
+                </div>
+                <div class="player-name comp-name" id="compChoiceLabel">—</div>
+            </div>
+        </div>
+
+        <!-- Scoreboard -->
+        <div class="scoreboard">
+            <div class="score-card user-score">
+                <div class="score-label">You</div>
+                <div class="score-value" id="userScore">0</div>
+            </div>
+            <div class="score-card draw-score">
+                <div class="score-label">Draws</div>
+                <div class="score-value" id="drawScore">0</div>
+            </div>
+            <div class="score-card comp-score">
+                <div class="score-label">CPU</div>
+                <div class="score-value" id="compScore">0</div>
+            </div>
+        </div>
+
+        <!-- Choice Selector -->
+        <div class="selector">
+            <div class="selector-title">Your Move</div>
+            <div class="choices">
+                <button class="choice-btn" data-choice="1" id="btnPaper">
+                    <span class="emoji">📄</span>Paper
+                </button>
+                <button class="choice-btn" data-choice="2" id="btnRock">
+                    <span class="emoji">🪨</span>Rock
+                </button>
+                <button class="choice-btn" data-choice="3" id="btnScissor">
+                    <span class="emoji">✂️</span>Scissors
+                </button>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="actions">
+            <button class="btn btn-play" id="play">▶ Play</button>
+            <button class="btn btn-result" id="result">Result</button>
+            <button class="btn btn-reset" id="resetBtn">↺ Reset</button>
+        </div>
+
+        <!-- Result Banner -->
+        <div class="result-banner" id="resultBanner"></div>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
